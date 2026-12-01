@@ -6,8 +6,9 @@ looks the way it does is in [TECHNICAL.md](TECHNICAL.md).
 ## Layout
 ```
 README.md          one-page overview for a data scientist: task, approach, results, how to reproduce
-TECHNICAL.md       methodology, full results, limitations, recommendations, reusing the code
-PLAN.md            working plan: next steps, open questions, backlog, risk register, decision log
+TECHNICAL.md       methodology, full results, limitations, recommendations, reusing the code,
+                   and appendices: risk register (R-IDs), text checklist (P-IDs), tuning tiers
+LICENSE            MIT License
 CONTRIBUTING.md    this file
 pyproject.toml     package metadata and compatible dependency ranges
 requirements-lock.txt  the exact environment that produced the results
@@ -30,7 +31,7 @@ data/              local only, git-ignored: raw/ (dated snapshots), processed/ (
 | `text.py` | comment masking, text windows, the display-time name scan |
 | `models.py` | model (b), the TF-IDF text score and stacking (`fit_and_score`) |
 | `metrics.py` | the ranking metric: first-half hit rate, bootstrap CIs, days earlier, capture curve |
-| `checks.py` | the `check()` helper used for the risk register |
+| `checks.py` | the `check()` helper used for the risk register (TECHNICAL.md, Appendix A) |
 | `rank.py` | a month's priority list (`python -m inspections.rank`) |
 
 Exploratory code that only one notebook uses (a LightGBM search, a comparison table) stays in that

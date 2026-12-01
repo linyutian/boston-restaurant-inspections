@@ -16,6 +16,13 @@ work. Every claim points to the notebook section that shows the evidence.
 9. [Implications for use](#9-implications-for-use)
 10. [Reusing the code](#10-reusing-the-code)
 
+Appendices: [A. Risk register](#appendix-a-risk-register) ·
+[B. Text-phase checklist](#appendix-b-text-phase-checklist) ·
+[C. Judgment calls: tune or test](#appendix-c-judgment-calls-tune-or-test) ·
+[D. Data not used and future work](#appendix-d-data-not-used-and-future-work)
+
+The notebooks and code cite the IDs defined in the appendices (R1–R25, P1–P12, Tier A–C).
+
 ---
 
 ## 1. The problem in ML terms
@@ -42,7 +49,8 @@ Division carries out the inspections. The choice follows from the design:
   commissioner-level decisions.
 
 Inspection supervisors who hand out the monthly lists are the day-to-day users. Residents are the
-beneficiaries. The README is written for a data scientist on ISD's or the city's analytics team.
+beneficiaries. This is an independent analysis of public data; it is not affiliated with or
+endorsed by the City of Boston.
 
 **What is optimised.** Hazards found *earlier*: the share of first-half visits that find a
 Priority violation (§4). For residents, that means hazards found and fixed days sooner. For the
@@ -245,7 +253,7 @@ inspectors have gone, averaged over months.
 propose as no-ML alternatives.** The city's internal scheduling logic is not known, and the data
 shows its within-month order carries no risk information. The rules answer a practical question:
 could the city get most of the benefit with a one-line rule and no machine learning? If a model
-can't beat them, the city should adopt the rule. This is the course's "business rule" benchmark.
+can't beat them, the city should adopt the rule.
 
 All comparators are computed with **decision-time** inputs (§6). Validation year 2024 → nb 02 §5:
 
@@ -349,7 +357,7 @@ Pooled backtest 2022–24 (17,354 routine visits, 36 months) → nb 03 §4:
 **Exit criterion: narrowly not met** (+2.9 vs the +3.0 bar).
 
 ### Tuning round (Tier A)
-Four untuned judgment calls were tuned in sequence, each chosen on folds 1–2 (2022–23) by mean
+Four untuned judgment calls (Tier A in Appendix C) were tuned in sequence, each chosen on folds 1–2 (2022–23) by mean
 PR-AUC. 2024 was kept as a clean check: it was never used for selection, so the exit verdict is
 judged there. → nb 03b
 
@@ -734,3 +742,103 @@ Run the notebooks in `notebooks/` in order, with Restart & Run All. Each writes 
 `results/experiments.csv`, and each stops if one of its checks fails. Notebook 04's transformer
 experiment retrains for hours unless its cached scores are present, so keep the machine awake
 (`caffeinate -i`). Contributor guide and rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## Appendix A. Risk register
+
+Each risk has a check in the named notebook; "assert" means the notebook stops if the check fails.
+The `check()` lines printed in the notebooks use these IDs.
+
+| ID | Risk | Check and outcome | Where |
+|---|---|---|---|
+| **Data integrity** | | | |
+| R1 | Download truncated or broken (the portal's file URL changes daily) | Rows parsed = rows counted = portal total (908,247 on 2026-11-10); SHA-256 in the manifest | nb 01, assert |
+| R2 | Timestamps are UTC, so evening visits land on the wrong day or month | Converted to America/New_York (0.5% of rows change date) | nb 01, assert |
+| R3 | An inspection's rows don't share one timestamp, or a license-day has several results | Visit = (`licenseno`, `resultdttm`); only 19 visits carry two result codes | nb 01, assert |
+| R4 | **History is rewritten later**: `viol_status` / `status_date` are updated after follow-ups | Real but narrow (6% of rows, mostly follow-ups); these fields are never used as features | nb 01 |
+| R5 | **Snapshot-only fields leak the future**: `licstatus`, `expdttm`, current `legalowner`, `businessname` | Not saved to any processed table | nb 01, assert |
+| R6 | The cycle rule misclassifies follow-ups (extensions and hearings can run past 60 days) | 99% of `HE_Fail` are openers; insensitive to the cut-off | nb 01, assert |
+| R7 | 311 complaint matching over-flags dense areas or misses complaints made directly to ISD | Radius rules replaced by one-complaint-one-visit attribution (6% of openers); direct-to-ISD complaints remain invisible | nb 01, assert |
+| R8 | Junk values (`DATAERR`, `viol_level = 1919`, legacy `Pass` / `Fail` codes) | Every result code mapped to a role (fail / pass / filed / admin / closed) | nb 01, assert |
+| R9 | One business, many licenses (ownership changes reset history; FS + RF at one site) | `property_id` is a building or parcel, too coarse to link licenses; each license stands alone | nb 01 |
+| **Labels and metric** | | | |
+| R10 | Base rate too high, leaving no room for ranking | Target is a Priority violation (about 22%) rather than a fail (about 57%); headroom share reported | nb 01–02 |
+| R11 | Monthly pools too small for stable estimates (especially retail) | About 470 visits a month pooled; models compared on the 36-month backtest; retail reported separately | nb 02–03 |
+| R12 | **Drift**: the 2019 label change, policy and staffing changes, the pandemic | Labels start in 2020; retrained on 2020–2024 for the test; 2026 under-predicted by about 4 points, ranking unaffected | nb 01, 03, 05 |
+| R13 | Violation codes change around 2018, breaking violation-group features | Keyword map on `violdesc` covers 96% (2020+) and 99.7% (earlier) of rows | nb 03, assert |
+| R14 | Group-level encodings computed on all years leak the future | Everything computed as of decision time; truncation test gives 0 mismatches | nb 03, assert |
+| **Text** | | | |
+| R15 | Follow-ups repeat earlier comments; the current visit's text leaks the answer | Text only from visits before *t0*, de-duplicated; truncation test 0 mismatches | nb 04, assert |
+| R16 | Text over 512 tokens is silently truncated | Median 125 tokens, 5% over 512; TF-IDF and embeddings see everything; DistilBERT reads the newest 256 tokens | nb 04 |
+| R17 | The model learns inspector writing style instead of risk | Food Code tags not used; contacts masked; text gain stable 2022–24 and not concentrated in strict areas. Cannot be ruled out without inspector IDs | nb 04 |
+| R18 | **Personal data in a public repo**: owner names; names and contacts inside comments | Names dropped or hashed at load; emails, phones and likely names masked before modelling; every displayed term and snippet passes a name scan | nb 01 onward, assert |
+| **Compute and reproducibility** | | | |
+| R19 | Python too old for the libraries (macOS system Python is 3.9) | Python 3.12+ required; versions printed in each notebook's first cell | setup |
+| R20 | The raw CSV is large (388 MB; 516 MB in memory) | Read once, saved as Parquet | nb 01 |
+| R21 | Fine-tuning is slow on a laptop | Timed first; DistilBERT took hours on Apple `mps`. Use a GPU or keep the machine awake | nb 04 |
+| R22 | The weather source may need a NOAA token | Downloaded without one, but **not used**: visit-day weather isn't known when the list is made (R25) | — |
+| R23 | Results not reproducible (seeds, hidden notebook state) | Fixed `SEED` including solver seeds; Restart & Run All; byte-identical logs across runs; `requirements-lock.txt` | every nb, tests |
+| R24 | `issdttm` is not the original issue date | Not used; experience = days since the license's first recorded visit | nb 01 |
+| R25 | **Decision-time leakage**: features measured at the visit date encode the visit order | All features as of the first day of the month; truncation and timestamp tests | nb 02–03, assert |
+
+## Appendix B. Text-phase checklist
+
+Items carried from the tabular phase into the inspector-comment experiments (nb 04–05).
+
+| ID | Item | How it was handled |
+|---|---|---|
+| P1 | Baseline = model (b); bar = +3 hits per 100 visits over Rule 1 | Every text experiment is stacked on model (b) and compared with it and with Rule 1 |
+| P2 | Evaluation protocol | Choose on 2022–23 folds, judge on 2024, score the test period once (nb 05) |
+| P3 | Pre-check the text signal formally | The raw association holds but largely overlaps with model (b) (nb 04 §3) |
+| P4 | Text leakage and de-duplication (R15) | Comments only from visits before the month starts; de-duplicated; asserted |
+| P5 | Truncation (R16) | Token lengths checked; number of past cycles chosen on folds 1–2 |
+| P6 | Inspector style and the 2019 wording change (R17) | Food Code tags stripped; performance checked by year; no clear inspector proxy (nb 04 §9) |
+| P7 | Personal data in comment text (R18) | Name scan on every comment or term shown |
+| P8 | Violation-type information returns through text | Gains reported on top of model (b), which has no violation types |
+| P9 | Compute choice (R21) | One epoch timed on a subsample before fine-tuning |
+| P10 | Explanations | Model-picked snippets are only partly meaningful; show the last inspection's comments instead (nb 04 §10) |
+| P11 | Fairness by neighbourhood and income | nb 05 §7 |
+| P12 | Days earlier depends on the planning period | Two-week lists on the test period: +3.2 vs Rule 1; days earlier halves (nb 05 §4) |
+
+## Appendix C. Judgment calls: tune or test
+
+Every value set by judgment rather than learned, split by how it may be changed:
+- **Tune:** changes only *how well we predict*. Tuned on folds 1–2 (2022–23), checked on 2024,
+  never on the test period.
+- **Test:** defines *what* is predicted or *how* it is judged. Tuning it would move the goalposts,
+  so only the robustness of conclusions is checked.
+- **Fixed by design:** must stay fixed for a comparison to mean anything.
+
+Tier A (the four highest-value calls) was run in nb 03b. Tiers B and C were not run.
+
+| Judgment call | Value | Action | Tier · outcome |
+|---|---|---|---|
+| Logistic-regression strength | C, L1 / L2 | tune | **A1:** flat; C = 0.003, L2 |
+| Local-rate radius and windows | 1 km; 90 / 180 days | tune | **A2:** unchanged is best; 2 km clearly worse |
+| EWMA recency weight; "last N visits" | α = 0.5; N = 3 | tune | **A3:** α irrelevant; N = 2 slightly better |
+| 311 features; violation-mix features | 100 m; 8 keyword groups | tune | **A4:** both groups dropped with no loss |
+| LightGBM search, class weighting, training window | 16 trials; none; 2020+ | tune | B · not run |
+| Cycle gap, irregular cut-off, complaint attribution | 90 days; 30 days; 25 m / 30 days | test | C · not run (nb 01 shows the prediction set barely moves) |
+| Label start | 2020 | test | fixed by the Food Code change |
+| First-half cut; planning period | 50%; monthly | test | capture curve at 5–100%; two-week replay: per-visit gain unchanged |
+| Exit bar | +3 hits per 100 visits | fixed by design | — |
+| Rule 2 (points checklist) weights | +2 / +1 / +1 / +1 | fixed by design | represents a no-data checklist |
+
+## Appendix D. Data not used and future work
+
+| Data | Why not used |
+|---|---|
+| 311 complaint photos | None on food or rodent complaints, 2023–2026 |
+| 311 complaint text | Only the closing note, written after the visit (leaks the answer) |
+| Online reviews (Yelp / Google) | No legitimate bulk access |
+| Street View / storefront images | Weak link to kitchen hygiene; terms-of-service limits |
+| Visit-day weather | Not known when the monthly list is made (R25) |
+
+**Possible extensions**
+- Replicate in a second city (for example New York or Chicago); there is no national dataset.
+- Link new licenses to their predecessor at the same address, so history survives ownership changes.
+- Inspector-level effects, if the city can provide inspector IDs.
+- Mobile food vendors (MFW), once there are enough inspections.
+- Tuning Tiers B and C (Appendix C); low expected value given the flat Tier A results.
+- Complaint triage using the same score.

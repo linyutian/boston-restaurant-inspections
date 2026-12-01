@@ -2,6 +2,8 @@
 name = "inspections"
 version = "1.0.0"
 description = "Risk-ranked routine food inspections for Boston"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 # Compatible ranges around the tested versions; the exact tested environment is requirements-lock.txt.
 dependencies = [
@@ -18,11 +20,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Phase 2 text experiments in notebook 04 (embeddings, fine-tuning); not needed for the adopted models
+# Text experiments in notebook 04 (embeddings, fine-tuning); not needed for the adopted models
 dl = ["torch>=2.15", "transformers>=5.22,<6", "sentence-transformers>=6.2,<7"]
 
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]   # PEP 639 license string
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

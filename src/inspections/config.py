@@ -1,6 +1,7 @@
 """Project-wide constants: paths, data source IDs and the frozen train/validation/test split.
 
-Change split dates only through a decision recorded in PLAN.md.
+The test period was scored once; changing the split dates invalidates the reported results
+(see CONTRIBUTING.md, rule 2).
 """
 from pathlib import Path
 

@@ -3,12 +3,12 @@
 A monthly priority list for Boston's routine food inspections, built from public data. It changes
 the **order** of the month's inspections, not their number, so that kitchens with serious hazards
 are visited first.
-*MIT 15.071 The AI Edge, Fall 2026 · Project 1*
+
+> Independent analysis of public data. Not affiliated with or endorsed by the City of Boston.
 
 ## The task
-- **Stakeholder:** the Commissioner of Boston's Inspectional Services Department (ISD), who runs
-  the health inspectors. This README is written for a data scientist on ISD's or the city's
-  analytics team.
+- **Decision-maker:** Boston's Inspectional Services Department (ISD), which runs the health
+  inspectors and sets the inspection order.
 - **Unit:** one routine inspection of a restaurant, take-out or retail food store (about 470 a
   month). The city's schedule decides who is due, and that stays fixed.
 - **Label:** the visit finds at least one **Priority violation**, the FDA Food Code class for
@@ -80,3 +80,10 @@ python -m inspections.rank --month 2026-12 --due due.csv     # a month's priorit
 | `src/inspections/` | the package: `download`, `prepare`, `features`, `models`, `text`, `metrics`, `rank` |
 | [TECHNICAL.md](TECHNICAL.md) | methodology, full results, assumptions, limitations, recommendations, how to reuse or port the code |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | setup for development and the rules for changing the analysis |
+
+## License and data
+Code and documentation are released under the [MIT License](LICENSE). The data comes from
+[Analyze Boston](https://data.boston.gov/) (City of Boston open data), [NOAA GHCN-Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily)
+and the [US Census Bureau ACS](https://www.census.gov/programs-surveys/acs); it is subject to those
+sources' terms. Model scores describe statistical risk from past records, not a finding about any
+establishment.
