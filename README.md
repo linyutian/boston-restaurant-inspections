@@ -66,14 +66,32 @@ uv venv --python 3.14 && source .venv/bin/activate          # Python 3.12+; macO
 uv pip install -r requirements-lock.txt && uv pip install -e . --no-deps
 python -m inspections.download --only inspections && python -m inspections.prepare   # about 400 MB
 pytest                                                       # 46 tests, about 10 seconds
-python -m inspections.rank --month 2026-12 --due due.csv     # a month's priority list
+python -m inspections.rank --month 2026-10                   # replay a past month's list
+python -m inspections.rank --month 2026-12 --due due.csv     # plan a month
 ```
+- **Data version:** the published numbers come from the 2026-11-10 snapshot (908,247 rows,
+  SHA-256 in `data/raw/manifest.json`). The portal serves only its current version, so a fresh
+  download is newer and the numbers can move slightly. `prepare` also rewrites the committed
+  2026-11-10 tables in `data/processed/`; `git checkout data/processed` restores them.
 - **`due.csv`:** one column, `licenseno`, listing the establishments due that month. Leave out
-  `--due` to replay a past month.
+  `--due` to replay a past month. Bad input (a malformed month, a missing column, unknown license
+  numbers, a stale snapshot) gets a specific error or warning ([TECHNICAL.md §10](TECHNICAL.md#error-handling)).
 - **Output:** the list is written to `data/outputs/`, ranked, with each place's last inspection
   result and notes. The model is refit on every run.
-- **Full analysis:** run notebooks `01`–`06` in order with Restart & Run All. Each one logs to
-  `results/experiments.csv`.
+
+**Where each published number and figure comes from.** Run a notebook with Restart & Run All, or
+`jupyter nbconvert --to notebook --execute --inplace notebooks/05_final_test.ipynb`. Each logs to
+`results/experiments.csv` and redraws its figures in `results/figures/`.
+
+| Numbers and figures | Notebook | Needs |
+|---|---|---|
+| Visit counts, label definition, hit rates by year | `01_data_and_labels` | the raw inspections CSV |
+| Today's order, Rule 1, Rule 2 and the ceiling on 2024 | `02_metric_and_baselines` | committed tables only |
+| Logistic regression vs LightGBM (backtest 2022–24) | `03_tabular_models` | `violations.parquet` (from `prepare`) |
+| Tuning round, model (b), two-week replay | `03b_tuning_round` | `violations.parquet` |
+| TF-IDF vs sentence embeddings vs DistilBERT | `04_text_models` | `violations.parquet`; `uv pip install -e ".[dl]"`; cached DistilBERT scores are committed |
+| Test-period results table, capture curve (`readme_capture_curve_test_*.png`), fairness | `05_final_test` | `violations.parquet` |
+| Hazard-days, capacity value, break-even (`readme_impact_tiers_*.png`) | `06_business_impact` | `violations.parquet` |
 
 | Path | Contents |
 |---|---|
