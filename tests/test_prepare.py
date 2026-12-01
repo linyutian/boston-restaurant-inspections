@@ -88,3 +88,21 @@ def test_build_tables_end_to_end(tmp_path):
     everything = set().union(*(set(df.columns) for df in t.values()))
     assert not everything & {'namefirst', 'namelast', 'legalowner', 'licstatus', 'businessname'}
     assert t['licenses'].owner_id.str.fullmatch(r'[0-9a-f]{12}').all()
+
+
+def test_missing_raw_files_stop_prepare_with_a_hint(tmp_path, monkeypatch):
+    (tmp_path / 'manifest.json').write_text('{"inspections": {"file": "insp.csv"}, "311_food_rodent": {"file": "c311.csv"}}')
+    monkeypatch.setattr(prepare.config, 'RAW', tmp_path)
+    with pytest.raises(SystemExit, match='insp.csv, c311.csv.*inspections.download'):
+        prepare.main()
+
+
+def test_unreachable_portal_gives_a_clear_error(monkeypatch):
+    import urllib.error
+    from inspections import download
+
+    def refuse(url, timeout):
+        raise urllib.error.HTTPError('https://status.example.com/', 403, 'Forbidden', {}, None)
+    monkeypatch.setattr(download.urllib.request, 'urlopen', refuse)
+    with pytest.raises(RuntimeError, match='portal may be down'):
+        download.api('resource_show', id='x')

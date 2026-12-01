@@ -65,7 +65,7 @@ git clone https://github.com/linyutian/boston-restaurant-inspections.git && cd b
 uv venv --python 3.14 && source .venv/bin/activate          # Python 3.12+; macOS: brew install libomp
 uv pip install -r requirements-lock.txt && uv pip install -e . --no-deps
 python -m inspections.download --only inspections && python -m inspections.prepare   # about 400 MB
-pytest                                                       # 46 tests, about 10 seconds
+pytest                                                       # 48 tests, about 10 seconds
 python -m inspections.rank --month 2026-10                   # replay a past month's list
 python -m inspections.rank --month 2026-12 --due due.csv     # plan a month
 ```

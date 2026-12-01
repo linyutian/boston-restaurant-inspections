@@ -24,8 +24,12 @@ PAGE = 30000   # CKAN datastore_search_sql caps rows per call
 
 def api(action, **params):
     url = f'{config.CKAN_API}/{action}?{urllib.parse.urlencode(params)}'
-    with urllib.request.urlopen(url, timeout=300) as r:
-        body = json.load(r)
+    try:
+        with urllib.request.urlopen(url, timeout=300) as r:
+            body = json.load(r)
+    except (urllib.error.URLError, json.JSONDecodeError) as e:     # e.g. the portal redirects to a status page when down
+        raise RuntimeError(f'the Analyze Boston API did not answer {action!r} ({e}; reached {getattr(e, "url", url)}). '
+                           'The portal may be down: check https://data.boston.gov and try again later') from None
     if not body.get('success'):
         raise RuntimeError(f'{action} failed: {body.get("error")}')
     return body['result']
@@ -191,4 +195,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except RuntimeError as e:
+        raise SystemExit(f'error: {e}')

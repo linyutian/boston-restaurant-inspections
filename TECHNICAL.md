@@ -695,9 +695,10 @@ wrong result.
 
 | Stage | Bad or unexpected input | What happens |
 |---|---|---|
-| `download` | The portal API reports failure | `RuntimeError` with the portal's error message |
+| `download` | The portal API reports failure, is unreachable, or answers with something other than JSON (it redirects to a status page during outages) | Error naming the call and the address reached, suggesting a retry later |
 | | Fewer rows downloaded than the portal reports (truncated file) | Warning to download again; both counts and the SHA-256 go into `manifest.json`, and notebook 01 asserts they match (R1) |
-| `prepare` | A result code with no known meaning (fail / pass / filed / admin / closed) | `ValueError` listing the unmapped codes, so a new code can't silently become a pass (R8) |
+| `prepare` | Raw files listed in `manifest.json` are missing | Error naming them, with the `download` command |
+| | A result code with no known meaning (fail / pass / filed / admin / closed) | `ValueError` listing the unmapped codes, so a new code can't silently become a pass (R8) |
 | | Unparseable timestamps; license types outside FS / FT / RF | Rows dropped before any table is built |
 | | Personal names | Contact names dropped and the legal owner hashed as the file is read (R18) |
 | Notebooks | Any risk-register check fails (leakage, row counts, coverage, reproduction of logged results) | `check()` raises `AssertionError` and the notebook stops (Appendix A) |
@@ -709,7 +710,8 @@ wrong result.
 | | Processed tables missing | Error naming the missing files and the `download` / `prepare` commands |
 | | A displayed comment that still looks like a name, email or phone number | Masked by the name scan; an assertion stops the run if anything slips through (R18) |
 
-These paths are covered by `tests/test_rank.py`, `tests/test_prepare.py` and `tests/test_text.py`.
+These paths are covered by `tests/test_rank.py`, `tests/test_prepare.py` and `tests/test_text.py`; the
+portal-outage message was also seen for real on 2026-12-01.
 
 ### Using the pieces in your own code
 ```python

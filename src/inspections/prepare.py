@@ -160,6 +160,10 @@ def load_processed(names=('visits', 'violations', 'licenses', 'complaints')):
 def main():
     manifest = json.loads((config.RAW / 'manifest.json').read_text())
     m = manifest['inspections']
+    missing = [f for f in (m['file'], manifest['311_food_rodent']['file']) if not (config.RAW / f).exists()]
+    if missing:
+        raise SystemExit(f'error: raw files missing in {config.RAW}: {", ".join(missing)}. '
+                         'Download them first: python -m inspections.download --only inspections')
     print(f'building processed tables from {m["file"]} and {manifest["311_food_rodent"]["file"]}')
     tables = build_tables(config.RAW / m['file'], config.RAW / manifest['311_food_rodent']['file'])
     config.PROCESSED.mkdir(parents=True, exist_ok=True)
