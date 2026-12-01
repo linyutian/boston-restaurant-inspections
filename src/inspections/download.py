@@ -78,6 +78,9 @@ def download_inspections(manifest, stamp):
         rows = sum(1 for _ in csv.reader(f)) - 1
     record(manifest, 'inspections', out, rows, url)
     manifest['inspections']['api_total'] = api_total   # independent count to detect truncated downloads
+    if rows != api_total:
+        print(f'  WARNING: {rows:,} rows downloaded but the portal reports {api_total:,}; the file may be truncated '
+              '(or the portal updated mid-download): download again before running prepare')
 
 
 def download_311(manifest, stamp, years):

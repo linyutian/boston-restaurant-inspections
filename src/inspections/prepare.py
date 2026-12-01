@@ -150,6 +150,10 @@ def build_tables(inspections_csv, complaints_csv):
 
 def load_processed(names=('visits', 'violations', 'licenses', 'complaints')):
     """The processed tables written by `main`, as a dict of DataFrames."""
+    missing = [f'{n}.parquet' for n in names if not (config.PROCESSED / f'{n}.parquet').exists()]
+    if missing:
+        raise FileNotFoundError(f'missing processed tables in {config.PROCESSED}: {", ".join(missing)}. Build them with '
+                                'python -m inspections.download --only inspections && python -m inspections.prepare')
     return {n: pd.read_parquet(config.PROCESSED / f'{n}.parquet') for n in names}
 
 

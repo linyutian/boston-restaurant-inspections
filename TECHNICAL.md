@@ -689,6 +689,28 @@ python -m inspections.rank --month 2026-12 --due due.csv
 - The model is refit on every run, on all routine inspections from 2020 to the end of the previous
   month, using only data from before the month starts (§7, from evaluation to a monthly list).
 
+### Error handling
+Each stage stops on input it cannot trust and says what to do, rather than producing a quietly
+wrong result.
+
+| Stage | Bad or unexpected input | What happens |
+|---|---|---|
+| `download` | The portal API reports failure | `RuntimeError` with the portal's error message |
+| | Fewer rows downloaded than the portal reports (truncated file) | Warning to download again; both counts and the SHA-256 go into `manifest.json`, and notebook 01 asserts they match (R1) |
+| `prepare` | A result code with no known meaning (fail / pass / filed / admin / closed) | `ValueError` listing the unmapped codes, so a new code can't silently become a pass (R8) |
+| | Unparseable timestamps; license types outside FS / FT / RF | Rows dropped before any table is built |
+| | Personal names | Contact names dropped and the legal owner hashed as the file is read (R18) |
+| Notebooks | Any risk-register check fails (leakage, row counts, coverage, reproduction of logged results) | `check()` raises `AssertionError` and the notebook stops (Appendix A) |
+| `rank` | `--month` not in `YYYY-MM` form, or before any labelled history (2020) | Error and exit code 2, no traceback |
+| | `--due` file missing, empty, without a `licenseno` column, or with no license numbers | Error naming the file and the columns it found. Header case, spaces, blank rows and duplicates are tolerated |
+| | Due license numbers with no inspection before the month (new, mistyped, or outside FS / FT / RF) | Warning listing them; they are still ranked, on missing-value defaults |
+| | A month starting more than 45 days after the latest visit in the data | Warning that the snapshot is stale, with the refresh command |
+| | A replay month (no `--due`) with no recorded routine visits | Error asking for `--due` |
+| | Processed tables missing | Error naming the missing files and the `download` / `prepare` commands |
+| | A displayed comment that still looks like a name, email or phone number | Masked by the name scan; an assertion stops the run if anything slips through (R18) |
+
+These paths are covered by `tests/test_rank.py`, `tests/test_prepare.py` and `tests/test_text.py`.
+
 ### Using the pieces in your own code
 ```python
 from inspections import features, models, prepare
