@@ -22,8 +22,9 @@ are visited first.
 
 ## Data and approach
 - **Data:** 20 years of [Analyze Boston inspection records](https://data.boston.gov/dataset/food-establishment-inspections)
-  (908k violation rows, about 217k visits) and 311 complaints. The data is downloaded by script and
-  never stored in the repo. Personal names are dropped or hashed.
+  (908k violation rows, about 217k visits) and 311 complaints. The small, de-identified tables are
+  in [`data/`](data/README.md); the large raw file is downloaded by script. Personal names are
+  dropped or hashed.
 - **Tabular models:** logistic regression and LightGBM (tuned, ranking objective, longer history).
   The chosen model is a **33-input logistic regression**, the simplest within noise of the best.
 - **Inspector notes:** TF-IDF, sentence embeddings and fine-tuned DistilBERT. Each text score is
@@ -63,7 +64,7 @@ are visited first.
 git clone https://github.com/linyutian/boston-restaurant-inspections.git && cd boston-restaurant-inspections
 uv venv --python 3.14 && source .venv/bin/activate          # Python 3.12+; macOS: brew install libomp
 uv pip install -r requirements-lock.txt && uv pip install -e . --no-deps
-python -m inspections.download && python -m inspections.prepare   # public data, about 400 MB
+python -m inspections.download --only inspections && python -m inspections.prepare   # about 400 MB
 pytest                                                       # 34 tests, about 10 seconds
 python -m inspections.rank --month 2026-12 --due due.csv     # a month's priority list
 ```

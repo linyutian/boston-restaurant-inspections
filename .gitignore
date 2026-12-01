@@ -1,5 +1,23 @@
-# local data and model artifacts: reproducible from code, never committed
-data/
+# data: only the small, de-identified tables are committed (see data/README.md).
+# The raw inspections CSV (388 MB, license-holder names), violations.parquet (unmasked
+# inspector comments) and generated priority lists stay local; the download script rebuilds them.
+/data/*
+!/data/README.md
+!/data/raw/
+!/data/processed/
+/data/raw/*
+/data/processed/*
+!/data/raw/manifest.json
+!/data/raw/311_food_rodent_*.csv
+!/data/raw/census_income_zcta_*.csv
+!/data/raw/earnings_isd_*.csv
+!/data/raw/weather_logan_*.csv
+!/data/processed/visits.parquet
+!/data/processed/licenses.parquet
+!/data/processed/complaints.parquet
+!/data/processed/nb04_e3_scores_*.parquet
+
+# model artifacts
 models/
 
 # python

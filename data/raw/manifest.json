@@ -1,0 +1,38 @@
+{
+  "inspections": {
+    "file": "food_inspections_20261110.csv",
+    "rows": 908247,
+    "sha256": "5e12e254f88d98f0cd1fd9fc59dfc35344a39366916eee5135ecb4acb2077580",
+    "downloaded_utc": "2026-11-11T00:50:23",
+    "source": "https://data.boston.gov/dataset/03693648-2c62-4a2c-a4ec-48de2ee14e18/resource/4582bec6-2b4f-4f9e-bc55-cbaa73117f4c/download/tmpd14xvtyw.csv",
+    "api_total": 908247
+  },
+  "311_food_rodent": {
+    "file": "311_food_rodent_20261110.csv",
+    "rows": 68360,
+    "sha256": "39b138b69e482f77f64d6c36fd8561cbc4cd6bf18dba180622c135ee692891c7",
+    "downloaded_utc": "2026-11-11T00:51:26+00:00",
+    "source": "https://data.boston.gov/api/3/action SQL, types=['Unsanitary Conditions - Food', 'Unsanitary Conditions - Establishment', 'Unsanitary Conditions - Employees', 'Food Alert - Confirmed', 'Food Alert - Unconfirmed', 'Rodent Activity']"
+  },
+  "weather": {
+    "file": "weather_logan_20261110.csv",
+    "rows": 33184,
+    "sha256": "16029e734173073191efc84de09bf20d3140b643d693bfa8d8583a83fd624791",
+    "downloaded_utc": "2026-11-11T00:54:54+00:00",
+    "source": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/USW00014739.csv"
+  },
+  "census_income": {
+    "file": "census_income_zcta_20261111.csv",
+    "rows": 33772,
+    "sha256": "c8b45ba568dde8e9b11aca8ae2e5c5e9bfc54051f9792fc175cd61231a440cd1",
+    "downloaded_utc": "2026-11-12T01:52:54+00:00",
+    "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19013.dat"
+  },
+  "earnings_isd": {
+    "file": "earnings_isd_2025_20261111.csv",
+    "rows": 244,
+    "sha256": "baac51c1637ad82caac20985fc1e8f16ffd46dd465aaab36190ed5fa08d24b0a",
+    "downloaded_utc": "2026-11-12T03:07:36+00:00",
+    "source": "https://data.boston.gov/api/3/action SQL, resource 29b3544f-752a-4cb1-a6af-a1de153d20a0"
+  }
+}

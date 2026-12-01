@@ -17,7 +17,8 @@ tests/             pytest suite: synthetic-data unit tests plus one check agains
 notebooks/         the analysis, run in order: 01_data_and_labels, 02_metric_and_baselines, 03_tabular_models,
                    03b_tuning_round, 04_text_models, 05_final_test, 06_business_impact
 results/           committed outputs: figures/ and experiments.csv
-data/              local only, git-ignored: raw/ (dated snapshots), processed/ (built by prepare), outputs/ (priority lists)
+data/              raw/ (dated snapshots), processed/ (built by prepare), outputs/ (priority lists); only the
+                   small de-identified files are committed, see data/README.md
 ```
 
 **The package** (`src/inspections/`). The notebooks import from it, so each rule is written once.
@@ -66,5 +67,6 @@ priority list is in the [TECHNICAL.md §10](TECHNICAL.md#10-reusing-the-code).
    shared code in `src/inspections/`, not in a notebook, and run `pytest` before committing.
 4. **Log every model run** in `results/experiments.csv` (date, notebook, model, HR@50, comparisons,
    PR-AUC, parameters). Re-running a notebook replaces its own rows.
-5. **No data, model files, secrets (`.env`) or personal names** in git.
+5. **No model files, secrets (`.env`) or personal names** in git. Data files are committed only
+   if they are small and contain no personal data; list each in `.gitignore` and `data/README.md`.
 6. Branch per topic, open a pull request to `main`, and keep `main` runnable.
