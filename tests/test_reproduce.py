@@ -7,7 +7,8 @@ import pytest
 from inspections import config, features, models
 from inspections.metrics import hit_rate, per_month
 
-pytestmark = pytest.mark.skipif(not (config.PROCESSED / 'visits.parquet').exists(), reason='processed data not built')
+pytestmark = pytest.mark.skipif(not (config.PROCESSED / 'violations.parquet').exists(),   # only visits etc. ship in git
+                                reason='processed data not built')
 
 
 def test_model_b_2024_result_matches_the_experiment_log():
