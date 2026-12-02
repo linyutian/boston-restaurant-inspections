@@ -1,6 +1,6 @@
 import pandas as pd
 
-from inspections.text import NameScan, clean_comment, clean_comments, mask_for_release, text_windows
+from inspections.text import NameScan, clean_comment, clean_comments, is_masked, mask_for_release, text_windows
 
 
 def test_clean_comment_masks_personal_data():
@@ -55,3 +55,8 @@ def test_mask_for_release():
     assert pd.isna(out[33]) and pd.isna(out[34])                                         # masked to nothing, or missing
     assert clean_comments(pd.DataFrame({'licenseno': 'A', 'resultdttm': 'r', 'visit_ts': pd.Timestamp('2024-01-01', tz='UTC'),
                                         'comments': out})).text.tolist() == [clean_comment(s) for s in out.dropna()]
+
+
+def test_is_masked():
+    assert is_masked(pd.Series(['cooler at 45F', 'per […] walk in fixed', None]))
+    assert not is_masked(pd.Series(['cooler at 45F', None])) and not is_masked(pd.Series([None], dtype=object))

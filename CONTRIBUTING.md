@@ -17,7 +17,6 @@ tests/             pytest suite: synthetic-data unit tests plus one check agains
 notebooks/         the analysis, run in order: 01_data_and_labels, 02_metric_and_baselines, 03_tabular_models,
                    03b_tuning_round, 04_text_models, 05_final_test, 06_business_impact
 results/           committed outputs: figures/ and experiments.csv
-docs/              the project page (GitHub Pages, static HTML); copy redrawn figures from results/figures/ into docs/figures/
 data/              raw/ (dated snapshots), processed/ (built by prepare), outputs/ (priority lists); only the
                    small de-identified files are committed, see data/README.md
 ```

@@ -64,7 +64,7 @@ are visited first.
 git clone https://github.com/linyutian/boston-restaurant-inspections.git && cd boston-restaurant-inspections
 uv venv --python 3.14 && source .venv/bin/activate          # Python 3.12+; macOS: brew install libomp
 uv pip install -r requirements-lock.txt && uv pip install -e . --no-deps
-pytest                                                       # 49 tests, about 10 seconds
+pytest                                                       # 50 tests, about 10 seconds
 python -m inspections.rank --month 2026-10                   # replay a past month's list
 ```
 There are two ways to get data:

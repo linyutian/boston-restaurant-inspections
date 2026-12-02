@@ -49,6 +49,11 @@ def mask_for_release(comments):
     return text.where(text.str.len() > 0).reindex(comments.index)
 
 
+def is_masked(comments):
+    """True for the published violations table, whose comments went through `mask_for_release` (names become '[…]')."""
+    return bool(comments.dropna().str.contains('[…]', regex=False).any())
+
+
 def text_windows(keys, visits, com, n_cycles):
     """For each row (licenseno, t0): de-duplicated comments from the last n routine cycles before t0, newest first."""
     op = visits.loc[visits.opener, ['licenseno', 'visit_ts']]

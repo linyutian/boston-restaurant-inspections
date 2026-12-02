@@ -42,8 +42,9 @@ published results (2026-11-10, 908,247 rows): headline numbers can shift slightl
 committed masked table, every number reproduces exactly except the primary model, which also uses the
 comment text: it finds 2 fewer serious violations out of about 5,600 on the test period (first-half
 hit rate 33.28% instead of 33.32%; +2.99 instead of +3.02 per 100 visits over Rule 1, same 95% CI).
-Notebooks 05 and 06 compare against the logged values, so their reproduction checks stop on this
-difference unless you rebuild with `--raw-comments`.
+Notebooks 05 and 06 detect the masked table: their reproduction checks then allow the text model a
+difference of up to 2 hits (and print it), and they leave `results/experiments.csv` as published.
+Rebuilding with `--raw-comments` restores exact reproduction.
 
 ## Terms
 

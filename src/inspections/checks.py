@@ -4,7 +4,13 @@
     check = CHECKS.check
     check('R15', 'text comes only from visits before t0', ok, detail)
     pd.DataFrame(CHECKS)          # the full list, at the end of a notebook
+
+On the published data (inspector comments masked, data/README.md) the text model reproduces the logged
+results to within MASKED_TEXT_HITS first-half hits instead of exactly; the notebooks widen only those
+checks, and leave results/experiments.csv as published.
 """
+
+MASKED_TEXT_HITS = 2          # measured: 2024 rehearsal +2 hits, test period −2 hits (of ~1,860)
 
 
 class CheckLog(list):
