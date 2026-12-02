@@ -1,6 +1,7 @@
 # data: only the small, de-identified tables are committed (see data/README.md).
-# The raw inspections CSV (388 MB, license-holder names), violations.parquet (unmasked
-# inspector comments) and generated priority lists stay local; the download script rebuilds them.
+# violations.parquet is committed with inspector comments masked (emails, phones, likely names).
+# The raw inspections CSV (388 MB, license-holder names), any unmasked backup and generated
+# priority lists stay local; the download script rebuilds them.
 /data/*
 !/data/README.md
 !/data/raw/
@@ -13,6 +14,7 @@
 !/data/raw/earnings_isd_*.csv
 !/data/raw/weather_logan_*.csv
 !/data/processed/visits.parquet
+!/data/processed/violations.parquet
 !/data/processed/licenses.parquet
 !/data/processed/complaints.parquet
 !/data/processed/nb04_e3_scores_*.parquet

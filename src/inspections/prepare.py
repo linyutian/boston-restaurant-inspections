@@ -10,8 +10,11 @@
 | complaints.parquet | 311 food complaints and rodent reports with coordinates |
 
 Personal names are dropped (contact person) or hashed (legal owner) as the file is read, and the
-snapshot-only license fields (status, expiry, business name) are never kept (R5, R18).
+snapshot-only license fields (status, expiry, business name) are never kept (R5, R18). Inspector
+comments are written masked (emails, phone numbers, likely names: `text.mask_for_release`), as in
+the committed table; `--raw-comments` keeps them as published by the city.
 """
+import argparse
 import hashlib
 import json
 
@@ -19,7 +22,7 @@ import numpy as np
 import pandas as pd
 from sklearn.neighbors import BallTree
 
-from inspections import config
+from inspections import config, text
 
 TZ = 'America/New_York'
 EARTH_RADIUS_M = 6_371_000
@@ -157,7 +160,11 @@ def load_processed(names=('visits', 'violations', 'licenses', 'complaints')):
     return {n: pd.read_parquet(config.PROCESSED / f'{n}.parquet') for n in names}
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--raw-comments', action='store_true',
+                        help='keep inspector comments unmasked (local use only; never commit the result)')
+    args = parser.parse_args(argv)
     manifest = json.loads((config.RAW / 'manifest.json').read_text())
     m = manifest['inspections']
     missing = [f for f in (m['file'], manifest['311_food_rodent']['file']) if not (config.RAW / f).exists()]
@@ -166,6 +173,9 @@ def main():
                          'Download them first: python -m inspections.download --only inspections')
     print(f'building processed tables from {m["file"]} and {manifest["311_food_rodent"]["file"]}')
     tables = build_tables(config.RAW / m['file'], config.RAW / manifest['311_food_rodent']['file'])
+    if not args.raw_comments:
+        v = tables['violations']
+        tables['violations'] = v.assign(comments=text.mask_for_release(v.comments))
     config.PROCESSED.mkdir(parents=True, exist_ok=True)
     for name, df in tables.items():
         df.to_parquet(config.PROCESSED / f'{name}.parquet', index=(name == 'licenses'))

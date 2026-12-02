@@ -14,6 +14,7 @@ count and SHA-256.
 | `raw/earnings_isd_2025_20261111.csv` | 2025 pay of Inspectional Services staff: title and pay only, **no names** | [Analyze Boston, Employee Earnings Report](https://data.boston.gov/dataset/employee-earnings-report) |
 | `processed/visits.parquet` | One row per inspection visit: license number, timestamps, result, violation counts, split and label | built by `python -m inspections.prepare` |
 | `processed/licenses.parquet` | One row per license: category, issue date, property id, ZIP, coordinates; owner as a **hashed** id | built by `prepare` |
+| `processed/violations.parquet` | One row per cited violation: license, timestamps, code, description, level, inspector comment. Comments are **masked**: emails, phone numbers and likely personal names removed (`text.mask_for_release`) | built by `prepare` |
 | `processed/complaints.parquet` | Food and rodent 311 complaints: time, type, coordinates | built by `prepare` |
 | `processed/nb04_e3_scores_*.parquet` | Cached out-of-fold DistilBERT scores, so notebook 04 doesn't retrain for hours | notebook 04 |
 
@@ -22,18 +23,27 @@ count and SHA-256.
 | File | Reason |
 |---|---|
 | `raw/food_inspections_*.csv` | 388 MB (over GitHub's file limit), and it holds license holders' personal names |
-| `processed/violations.parquet` | Built from the file above; its inspector comments still contain inspectors' emails and phone numbers (masked only at modelling time) |
 | `outputs/priority_list_*.csv` | Risk rankings of identifiable establishments; generate your own with `python -m inspections.rank` |
 
 ## Rebuilding the rest
 
 ```bash
 python -m inspections.download --only inspections   # fresh inspections snapshot, added to the manifest
-python -m inspections.prepare                       # rebuilds all processed tables, including violations
+python -m inspections.prepare                       # rebuilds all processed tables; comments masked by default
 ```
+
+`prepare --raw-comments` keeps the comments as the city publishes them. Use it only locally and never
+commit the result.
 
 The portal updates daily, so a fresh download is a newer snapshot than the one used for the
 published results (2026-11-10, 908,247 rows): headline numbers can shift slightly.
+
+**Masking and the text model.** The published results were computed on unmasked comments. With the
+committed masked table, every number reproduces exactly except the primary model, which also uses the
+comment text: it finds 2 fewer serious violations out of about 5,600 on the test period (first-half
+hit rate 33.28% instead of 33.32%; +2.99 instead of +3.02 per 100 visits over Rule 1, same 95% CI).
+Notebooks 05 and 06 compare against the logged values, so their reproduction checks stop on this
+difference unless you rebuild with `--raw-comments`.
 
 ## Terms
 

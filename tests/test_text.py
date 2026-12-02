@@ -1,6 +1,6 @@
 import pandas as pd
 
-from inspections.text import NameScan, clean_comment, clean_comments, text_windows
+from inspections.text import NameScan, clean_comment, clean_comments, mask_for_release, text_windows
 
 
 def test_clean_comment_masks_personal_data():
@@ -42,3 +42,16 @@ def test_name_scan():
     assert '[…]' in scan.snippet('Gwendolyn said the walk in cooler was fixed')
     assert scan.ok(['the walk in cooler']) and not scan.ok(['email me at a@b.com']) and not scan.ok(['Gwendolyn'])
     assert len(scan.snippet('word ' * 100, width=40)) <= 42
+
+
+def test_mask_for_release():
+    common = [f'the walk in cooler at {t}f, call the office' for t in range(30, 60)]
+    raw = pd.Series(common + ['Call 617 -635 -5352 or jane.doe @ boston.gov', 'per manager Gwendolyn Smith: Walk in fixed',
+                              'email k.doe@boston now', 'Mr. Smith', None, 'cold hold @ 41F'])
+    out = mask_for_release(raw)
+    assert out.index.equals(raw.index) and out[:30].tolist() == raw[:30].tolist()      # ordinary comments untouched
+    assert out[30] == 'Call or' and out[32] == 'email now' and out[35] == 'cold hold @ 41F'
+    assert 'Gwendolyn' not in out[31] and 'Smith' not in out[31] and 'Walk in fixed' in out[31]
+    assert pd.isna(out[33]) and pd.isna(out[34])                                         # masked to nothing, or missing
+    assert clean_comments(pd.DataFrame({'licenseno': 'A', 'resultdttm': 'r', 'visit_ts': pd.Timestamp('2024-01-01', tz='UTC'),
+                                        'comments': out})).text.tolist() == [clean_comment(s) for s in out.dropna()]

@@ -238,7 +238,8 @@ before any test data was scored.</p>
 </figure>
 <ul>
   <li><strong>The exit bar was met, at the threshold:</strong> +3.02 before rounding, with an interval that excludes
-  zero but includes values below +3. "About +3 per 100" is the honest summary.</li>
+  zero but includes values below +3. "About +3 per 100" is the honest summary. The margin is about 2 visits: on
+  the published data, where inspector comments are masked for privacy, the same model scores +2.99.</li>
   <li><strong>The gain generalises:</strong> 2025 +2.6, 2026 +3.5; sit-down +3.5, take-out +3.1, retail +2.8, each
   with an interval excluding zero. With twice-monthly lists it is +3.2 [+2.4, +4.0]. The model beats the rule in 20
   of the 22 test months.</li>
@@ -347,12 +348,15 @@ over-targeted. The check does not cover race or ethnicity, or who is due in the 
 cd boston-restaurant-inspections
 uv venv --python 3.14 &amp;&amp; source .venv/bin/activate     # Python 3.12+; macOS: brew install libomp
 uv pip install -r requirements-lock.txt &amp;&amp; uv pip install -e . --no-deps
-python -m inspections.download --only inspections &amp;&amp; python -m inspections.prepare
 pytest
 python -m inspections.rank --month 2026-10                 # replay a past month's list</code></pre>
+<p>The repository includes the 2026-11-10 data snapshot used for every number on this page, so no download is
+needed. Inspector comments in it are masked (emails, phone numbers, likely names). Every result reproduces exactly
+except the primary model, which reads the comments: +2.99 instead of +3.02 per 100 visits over the rule, the same
+interval.</p>
 <p>The <a href="https://github.com/linyutian/boston-restaurant-inspections#reproduce">README</a> maps every number
-and figure on this page to the notebook that produces it. The published results use the 2026-11-10 data snapshot;
-the portal serves only its latest version, so a fresh download can shift the numbers slightly. Methodology, full
+and figure on this page to the notebook that produces it, and explains how to refresh with current data (the
+portal serves only its latest version, so the numbers shift slightly). Methodology, full
 results and assumptions: <a href="https://github.com/linyutian/boston-restaurant-inspections/blob/main/TECHNICAL.md">TECHNICAL.md</a>.</p>
 
 <footer>

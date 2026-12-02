@@ -94,7 +94,7 @@ def test_missing_raw_files_stop_prepare_with_a_hint(tmp_path, monkeypatch):
     (tmp_path / 'manifest.json').write_text('{"inspections": {"file": "insp.csv"}, "311_food_rodent": {"file": "c311.csv"}}')
     monkeypatch.setattr(prepare.config, 'RAW', tmp_path)
     with pytest.raises(SystemExit, match='insp.csv, c311.csv.*inspections.download'):
-        prepare.main()
+        prepare.main([])
 
 
 def test_unreachable_portal_gives_a_clear_error(monkeypatch):

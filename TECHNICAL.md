@@ -477,6 +477,8 @@ deployment that needs to stay simple can use model (b) alone and lose little.
 
 - **Exit bar met, at the threshold:** +3.02 before rounding, CI excluding zero. The interval
   includes values below +3, so "about +3" is the accurate summary. Model (b) alone: +2.8.
+  The margin is about 2 visits: on the published, masked comments (data/README.md) the primary
+  model scores +2.99, which would round to the bar but sit just under it.
 - **The ranking generalises.**
   - The gain holds in 2025 (+2.6) and 2026 (+3.5), and for sit-down (+3.5), take-out (+3.1) and
     retail (+2.8), each with a CI excluding zero.

@@ -8,6 +8,9 @@ import pandas as pd
 EMAIL = re.compile(r'[\w.\-]+@[\w\-]+(\.[\w\-]+)+', re.I)
 PHONE = re.compile(r'\(?\b\d{3}\)?[-. ]?\d{3}[-. ]\d{4}\b')
 TAG = re.compile(r'\((P|Pf|PF|C)\)')
+EMAIL_LOOSE = re.compile(r'[\w.\-]+ ?@ ?[\w\-]+ ?\. ?(gov|com|org|net|edu|us)\b'          # spaced-out addresses,
+                         r'|\S+ ?@ ?(city ?of ?)?boston\b( ?\.? ?gov\b)?', re.I)                 # and broken city ones
+PHONE_LOOSE = re.compile(r'(?<![\w.])\(?\d{3}\)?( ?[-.] ?| )\d{3}( ?[-.] ?| )\d{4}(?!\w)')   # e.g. '617 -635 -5300'
 TITLED = re.compile(r'\b(Mr|Mrs|Ms|Miss)\.? [A-Z][a-z]+( [A-Z][a-z]+)?')
 ROLE_NAME = re.compile(r'\b(PIC|P\.I\.C\.|[Mm]anager|[Oo]wner|[Cc]hef|[Ss]upervisor)([,:]| named| is)? ([A-Z][a-z]+)( [A-Z][a-z]+)?')
 CALENDAR = {'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november',
@@ -33,6 +36,17 @@ def clean_comments(violations):
     com = com[com.text.str.len() > 0]
     com['ts'] = com.visit_ts.dt.tz_localize(None)
     return com
+
+
+def mask_for_release(comments):
+    """Comments as published in the committed violations table: `clean_comment`, looser email and phone patterns,
+    then every word the display-time name scan treats as a possible name replaced by '[…]'. Empty results become None."""
+    text = comments.dropna().map(clean_comment)
+    text = text.str.replace(EMAIL_LOOSE, ' ', regex=True).str.replace(PHONE_LOOSE, ' ', regex=True)
+    scan = NameScan(text)
+    text = text.map(lambda s: re.sub(r'\s+', ' ', re.sub(r'\b[A-Z][a-z]+\b',
+                                                        lambda m: '[…]' if scan.possibly_a_name(m.group()) else m.group(), s)).strip())
+    return text.where(text.str.len() > 0).reindex(comments.index)
 
 
 def text_windows(keys, visits, com, n_cycles):
