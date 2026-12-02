@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boston Inspection Priority List</title>
+<meta name="description" content="A machine-learning priority list for Boston's routine food inspections, built from public data and tested once on 22 months it never saw.">
+<style>
+  :root {
+    --bg: #fcfcfb; --surface: #f3f2ef; --ink: #0b0b0b; --muted: #52514e; --line: #e4e3df;
+    --accent: #eb6834; --rule: #2a78d6; --link: #1f63b5; --note-bg: #fbeee7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a19; --surface: #242422; --ink: #f0efec; --muted: #c3c2b7; --line: #33332f;
+      --accent: #f07a4a; --rule: #5a9cea; --link: #8bb8f0; --note-bg: #2c221d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1a19; --surface: #242422; --ink: #f0efec; --muted: #c3c2b7; --line: #33332f;
+    --accent: #f07a4a; --rule: #5a9cea; --link: #8bb8f0; --note-bg: #2c221d;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 780px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 28px 0 8px; }
+  p, li, figcaption { max-width: 70ch; overflow-wrap: anywhere; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--surface); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .lede { font-size: 1.12rem; color: var(--muted); margin: 0 0 16px; }
+  .note { background: var(--note-bg); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 4px; font-size: 0.92rem; }
+  nav { font-size: 0.9rem; color: var(--muted); margin: 20px 0 0; line-height: 1.9; }
+  nav a { margin-right: 10px; white-space: nowrap; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 28px 0 8px; }
+  .stat { background: var(--surface); border-radius: 10px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 1.7rem; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 0.86rem; color: var(--muted); display: block; margin-top: 4px; line-height: 1.4; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 16px; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.82rem; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  tr.hl td { font-weight: 650; }
+  tr.hl td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  figure { margin: 20px 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 6px; }
+  figcaption { font-size: 0.86rem; color: var(--muted); margin-top: 6px; }
+  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.86rem; color: var(--muted); }
+  @media (max-width: 480px) { h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; } th, td { padding: 6px 7px; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Which Boston restaurants should inspectors visit first?</h1>
+  <p class="lede">A machine-learning priority list for Boston's routine food inspections. It changes the
+  <strong>order</strong> of each month's inspections, not their number, so that kitchens with serious hazards are
+  visited earlier. Built from public data and tested once on 22 months it had never seen.</p>
+  <p class="note">Independent analysis of public data; not affiliated with or endorsed by the City of Boston.</p>
+  <nav aria-label="Sections">
+    <a href="#problem">Problem</a><a href="#why-ml">Why ML</a><a href="#data">Data</a><a href="#task">Input and output</a>
+    <a href="#models">Model choice</a><a href="#evaluation">Evaluation</a><a href="#results">Results</a><a href="#impact">Impact</a>
+    <a href="#failures">Where it fails</a><a href="#errors">Error handling</a><a href="#fairness">Fairness</a>
+    <a href="#limitations">Limitations</a><a href="#reproduce">Reproduce</a>
+  </nav>
+</header>
+
+<section class="stats" aria-label="Headline results on the held-out test period">
+  <div class="stat"><b>33.3%</b><span>of first-half visits find a serious violation with the model (today's order: 23.2%)</span></div>
+  <div class="stat"><b>+3.0</b><span>more found per 100 first-half visits than the best no-ML rule [95% CI +2.3, +3.7]</span></div>
+  <div class="stat"><b>4.9 days</b><span>sooner, on average, each serious violation is found (rule: 3.0)</span></div>
+  <div class="stat"><b>≈6,700</b><span>days of uncorrected hazards removed a year, with the same staff</span></div>
+</section>
+<p style="font-size:0.86rem;color:var(--muted)">Test period January 2025 – October 2026, 11,198 routine inspections, scored once with models fixed in advance.</p>
+
+<h2 id="problem">The problem</h2>
+<p>Boston's Inspectional Services Department (ISD) makes about 470 routine inspections of restaurants, take-outs and
+retail food stores each month. The city's schedule decides who is due; that stays fixed. What can change is the
+<strong>order</strong> within the month. Today that order carries no risk information: the share of first-half
+visits that find a serious violation equals the overall rate.</p>
+<p>A "serious violation" here is a <strong>Priority violation</strong>, the FDA Food Code class for hazards that
+directly cause foodborne illness (for example food held at unsafe temperatures). About 22% of routine visits find
+one. Visiting those kitchens earlier means hazards are fixed days sooner, with no extra inspections. The intended
+decision-maker is the ISD Commissioner; inspection supervisors would use the list.</p>
+
+<h2 id="why-ml">Can it be done without AI? Partly, which is why ML is compared against a rule</h2>
+<p><strong>The non-AI approach.</strong> A one-line rule an analyst could write without data science: put places
+whose previous routine inspection found a Priority violation first, then places that failed it, breaking ties by
+time since the last visit ("Rule 1"). It is strong: it lifts the first-half hit rate from 23.2% to 30.3% on the test
+period. A points checklist (failed last time +2, Priority violation +1, over a year since last visit +1, nearby
+complaint +1) was also tried and was worse than Rule 1.</p>
+<p><strong>Why ML can do better.</strong> Risk depends on many weak signals at once: an establishment's record over
+several inspections (recent and lifetime), how long it has been known, and how strict recent inspections within
+1 km have been. A rule looks at one or two facts and leaves many places tied. A model learns how much each signal is
+worth from past labelled visits (27,457 in 2020–2024) and gives every place its own probability. The question is whether that beats the
+rule by enough to matter, so the bar was fixed before testing: <strong>at least +3 serious violations per 100
+first-half visits over Rule 1, with a confidence interval excluding zero.</strong> If ML could not clear it, the
+recommendation would be the rule.</p>
+
+<h2 id="data">Data and sources</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Source</th><th>What it contains</th><th>How it is used</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://data.boston.gov/dataset/food-establishment-inspections">Food Establishment Inspections</a> (Analyze Boston)</td>
+        <td>908,247 rows, one per cited violation, April 2006 – November 2026 (snapshot of 2026-11-10): license, date, result, severity, inspector comment. About 217,000 visits to restaurants, take-outs and retail stores</td>
+        <td>Labels, inspection history, inspector notes</td></tr>
+    <tr><td><a href="https://data.boston.gov/dataset/311-service-requests">311 Service Requests</a> (Analyze Boston)</td>
+        <td>68,360 food-complaint and rodent cases, 2011–2026, with coordinates</td>
+        <td>To remove complaint-driven visits (the city already knew to go); complaint features were tested and dropped</td></tr>
+    <tr><td><a href="https://www.census.gov/programs-surveys/acs">US Census ACS</a> 5-year 2020–2024, table B19013</td>
+        <td>Median household income by ZIP code</td><td>Fairness check only</td></tr>
+    <tr><td><a href="https://data.boston.gov/dataset/employee-earnings-report">Employee Earnings Report 2025</a> (Analyze Boston)</td>
+        <td>Inspectional Services job titles and pay, downloaded without names</td><td>Dollar value of inspector time</td></tr>
+    <tr><td><a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA GHCN-Daily</a>, Logan Airport</td>
+        <td>Daily weather</td><td>Downloaded, not used: visit-day weather is unknown when the list is made</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Preparing it.</strong> The inspections file has one row per violation and no "inspection type" field, so
+the work starts by building visits, converting UTC timestamps to Boston time, and inferring which visits are routine
+(cycle-opening) rather than follow-ups after a fail. Complaint-driven and off-schedule visits are removed. Labels
+start in 2020, because the severity code changed meaning when Boston adopted the newer Food Code in 2019. Contact
+names are dropped and owner names hashed as the file is read; emails, phone numbers and persons named with a title
+or role ("Mr. …", "manager …") are masked in inspector comments before modelling. Every download is recorded with its row count and SHA-256 hash.</p>
+
+<h2 id="task">Input, output and labels</h2>
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><th>Unit</th><td>One routine inspection of one establishment (sit-down, take-out or retail food)</td></tr>
+    <tr><th>Label</th><td>The inspection cites at least one Priority violation (about 22% of visits)</td></tr>
+    <tr><th>Decision time</th><td>The first day of the month. Every input must be known by then</td></tr>
+    <tr><th>Input</th><td>33 features: the establishment's own record (18: last results, lifetime rates, days since visits), its recent trend (9) and the rate of serious violations at inspections within 1 km over the past 90 and 180 days (6). The primary model adds one more: a score from the inspector notes of its last two inspection cycles</td></tr>
+    <tr><th>Output</th><td>For each establishment due that month, the probability that an inspection finds a Priority violation. Sorting by it gives the list: a CSV with rank, score, and the last inspection's result and notes (names masked)</td></tr>
+    <tr><th>Held fixed</th><td>How many inspections happen and who is due. Only the order within the month changes</td></tr>
+  </tbody>
+</table></div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Split</th><th>Period</th><th class="n">Routine visits</th><th class="n">Hit rate</th><th>Used for</th></tr></thead>
+  <tbody>
+    <tr><td>History</td><td>2006–2019</td><td class="n">—</td><td class="n">—</td><td>Features only (an establishment's record)</td></tr>
+    <tr><td>Train</td><td>2020–2023</td><td class="n">21,828</td><td class="n">21%</td><td>Fitting models; backtest folds 2022, 2023 for choices</td></tr>
+    <tr><td>Validation</td><td>2024</td><td class="n">5,629</td><td class="n">23%</td><td>Checking choices; never used to select</td></tr>
+    <tr class="hl"><td>Test</td><td>Jan 2025 – Oct 2026</td><td class="n">11,198</td><td class="n">22%</td><td>Scored once at the end</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="models">Model choice and the alternatives</h2>
+<h3>Tabular models: logistic regression vs LightGBM</h3>
+<p>Compared on a rolling backtest that predicts each of 2022, 2023 and 2024 from earlier years only (17,354 visits,
+36 months).</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Model</th><th class="n">First-half hit rate</th><th class="n">vs Rule 1, per 100</th><th class="n">PR-AUC</th></tr></thead>
+  <tbody>
+    <tr><td>Rule 1 (no ML)</td><td class="n">31.0%</td><td class="n">—</td><td class="n">0.350</td></tr>
+    <tr class="hl"><td>Logistic regression</td><td class="n">33.8%</td><td class="n">+2.9 [+2.3, +3.4]</td><td class="n">0.456</td></tr>
+    <tr><td>LightGBM, default</td><td class="n">33.2%</td><td class="n">+2.2 [+1.6, +2.8]</td><td class="n">0.441</td></tr>
+    <tr><td>LightGBM, tuned</td><td class="n">33.5%</td><td class="n">+2.6 [+2.0, +3.2]</td><td class="n">0.458</td></tr>
+    <tr><td>LightGBM ranker (by month)</td><td class="n">33.6%</td><td class="n">+2.7 [+2.1, +3.2]</td><td class="n">0.458</td></tr>
+    <tr><td>LightGBM tuned, trained from 2012</td><td class="n">33.7%</td><td class="n">+2.8 [+2.2, +3.4]</td><td class="n">0.460</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>Tradeoff.</strong> Gradient boosting can capture interactions and non-linear effects that a linear model
+  cannot, at the cost of more tuning, less transparency and less stable probabilities. Here it bought nothing: every
+  LightGBM variant landed within 0.7 points of logistic regression, and the tuning surface was flat.</li>
+  <li><strong>Decision rule: the simplest model within noise of the best.</strong> Logistic regression is transparent
+  (one weight per input), well calibrated (Brier score 0.146 vs 0.169 for a constant), fast enough to refit every
+  month, and easy to explain to inspectors.</li>
+  <li>A tuning round, judged on the untouched year 2024, gave no gain (−0.2 [−0.6, +0.2] per 100) but showed that
+  55 inputs could be cut to 33 at no cost. That 33-input logistic regression, "model (b)", was adopted.</li>
+</ul>
+
+<h3>Inspector notes: TF-IDF vs sentence embeddings vs a fine-tuned transformer</h3>
+<p>Each text model predicts a hit from the notes alone; its score is then added to model (b) as a 34th input
+(stacking, with out-of-fold scores so no row sees a score fitted on itself). Judged on PR-AUC on the 2022–23 folds,
+cheapest model first, stopping after two experiments added nothing.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Text model</th><th class="n">PR-AUC, text alone</th><th class="n">PR-AUC, added to model (b)</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td>None (model (b))</td><td class="n">—</td><td class="n">0.476</td><td>baseline</td></tr>
+    <tr class="hl"><td>TF-IDF (words, word pairs)</td><td class="n">0.445</td><td class="n">0.484</td><td>kept</td></tr>
+    <tr><td>MiniLM sentence embeddings</td><td class="n">0.437</td><td class="n">0.480</td><td>adds nothing</td></tr>
+    <tr><td>Fine-tuned DistilBERT (256 tokens)</td><td class="n">0.413</td><td class="n">0.480</td><td>adds nothing; stop</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Tradeoff.</strong> The deep models can read context and word order, but they cost far more (the DistilBERT
+backtest took 9.3 hours on a laptop; TF-IDF takes seconds), are harder to inspect, and here found the same signal
+less sharply (their scores correlate 0.90 and 0.92 with TF-IDF's). Again the limit was the information, not the
+algorithm. For the final test, model (b) + TF-IDF was declared the primary model and model (b) alone the secondary,
+before any test data was scored.</p>
+
+<h2 id="evaluation">How it was evaluated</h2>
+<ul>
+  <li><strong>Data not used for development.</strong> All choices were made on the 2022–23 folds and checked on 2024.
+  The 22 months from January 2025 to October 2026 were scored <strong>once</strong>, on 2026-11-11, with both models
+  retrained on 2020–2024 and fixed in advance, along with the comparators and the exit bar.</li>
+  <li><strong>No peeking at the future.</strong> Every input is computed from data before the first day of the
+  visit's month. A truncation test (delete all later data and rebuild) gives identical features: 0 mismatches.</li>
+  <li><strong>The metric matches the decision.</strong> For each month, take the visits that actually happened, order
+  them by a score, and count how many in the first half find a Priority violation (the <em>first-half hit rate</em>).
+  It holds capacity fixed, uses only observed outcomes, and converts directly into <em>extra hazards found per 100
+  visits</em> and <em>days earlier</em>. The capture curve shows the same thing at every point of the month, so the
+  result does not hinge on the 50% cut.</li>
+  <li><strong>Why not the usual metrics?</strong> Accuracy judges yes/no calls the city doesn't make. ROC-AUC weighs
+  the unimportant bottom of the list as much as the top. PR-AUC is a good threshold-free ranking measure, so it was
+  used for tuning, but it is not in units a manager can act on.</li>
+  <li><strong>Uncertainty.</strong> 95% confidence intervals come from resampling whole months (2,000 draws). A model
+  "beats" a comparator only if the interval for the difference excludes zero.</li>
+</ul>
+
+<h2 id="results">Results on the test period</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Order of visits</th><th class="n">First-half hit rate</th><th class="n">vs Rule 1, per 100</th><th class="n">Share of gain</th><th class="n">Days sooner</th></tr></thead>
+  <tbody>
+    <tr><td>Today's order</td><td class="n">23.2%</td><td class="n">−7.1</td><td class="n">0%</td><td class="n">—</td></tr>
+    <tr><td>Rule 1 (no ML)</td><td class="n">30.3%</td><td class="n">—</td><td class="n">33%</td><td class="n">3.0</td></tr>
+    <tr><td>Model (b), secondary</td><td class="n">33.0%</td><td class="n">+2.8 [+2.2, +3.4]</td><td class="n">46%</td><td class="n">4.8</td></tr>
+    <tr class="hl"><td>Model (b) + notes, primary</td><td class="n">33.3%</td><td class="n">+3.0 [+2.3, +3.7]</td><td class="n">47%</td><td class="n">4.9</td></tr>
+    <tr><td>Perfect hindsight</td><td class="n">44.7%</td><td class="n">+14.4</td><td class="n">100%</td><td class="n">11.2</td></tr>
+  </tbody>
+</table></div>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme_capture_curve_test_dark.png">
+    <img src="figures/readme_capture_curve_test_light.png" width="1440" height="900" loading="lazy"
+         alt="Share of each month's Priority violations found as inspectors work through the month's list, January 2025 to October 2026. By the halfway point, today's order has found 52% of them, the simple rule 68%, the machine-learning model 74%, and perfect hindsight 100%.">
+  </picture>
+  <figcaption>Capture curve: the share of a month's serious violations found as inspectors work down the list. By
+  mid-month: today's order 52%, Rule 1 68%, the model 74%.</figcaption>
+</figure>
+<ul>
+  <li><strong>The exit bar was met, at the threshold:</strong> +3.02 before rounding, with an interval that excludes
+  zero but includes values below +3. "About +3 per 100" is the honest summary.</li>
+  <li><strong>The gain generalises:</strong> 2025 +2.6, 2026 +3.5; sit-down +3.5, take-out +3.1, retail +2.8, each
+  with an interval excluding zero. With twice-monthly lists it is +3.2 [+2.4, +4.0]. The model beats the rule in 20
+  of the 22 test months.</li>
+  <li><strong>The notes add nothing detectable:</strong> +0.3 [−0.1, +0.7] per 100 over model (b). A deployment that
+  needs to stay simple can use model (b) alone.</li>
+</ul>
+
+<h2 id="impact">What it means in practice</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Per year</th><th class="n">Today</th><th class="n">Rule 1</th><th class="n">Model</th><th class="n">Ceiling</th></tr></thead>
+  <tbody>
+    <tr><td>Serious violations found in the first half of the month</td><td class="n">709</td><td class="n">925</td><td class="n">1,017</td><td class="n">1,364</td></tr>
+    <tr><td>Days of uncorrected hazards removed</td><td class="n">—</td><td class="n">4,142</td><td class="n">6,682</td><td class="n">15,263</td></tr>
+    <tr><td>Equivalent extra inspections (at today's hit rate)</td><td class="n">—</td><td class="n">930</td><td class="n">1,327</td><td class="n">2,824</td></tr>
+  </tbody>
+</table></div>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme_impact_tiers_dark.png">
+    <img src="figures/readme_impact_tiers_light.png" width="1520" height="980" loading="lazy"
+         alt="Average number of serious violations not yet found on each day of the month, 2025–26, under four orders. Today's order declines roughly in a straight line from about 114 on day 1 to zero at month end; the simple rule and the model fall faster, and perfect hindsight reaches zero by mid-month. The simple rule removes 4,142 hazard-days a year, the model 2,539 more, and 8,582 remain between the model and the ceiling.">
+  </picture>
+  <figcaption>Serious violations still waiting to be found on each day of the month. The shaded areas are the
+  hazard-days each order removes.</figcaption>
+</figure>
+<ul>
+  <li>Priced at the city's own payroll (about $133 per inspection), the model's capacity gain is worth about
+  <strong>$177,000 a year</strong> of inspector time (Rule 1: $124,000), against about $7,200 a year to run. This is
+  capacity, not cash saved.</li>
+  <li>Preventing about 1.5 foodborne illnesses a year (at the USDA's $4,766 per case) would cover the cost. Whether it
+  does cannot be measured from inspection data; only a pilot could.</li>
+</ul>
+
+<h3>Compared with the no-ML rule</h3>
+<p>Rule 1 delivers 60–70% of the benefit on its own and needs no model. The model adds about 90 more serious
+violations found early each year and 2,539 more hazard-days removed, and beats the rule in 20 of 22 months. The
+practical recommendation is to <strong>start with Rule 1</strong>; if a model is used, model (b) without the notes
+is the simpler choice and loses little.</p>
+
+<h2 id="failures">Where it still fails</h2>
+<ul>
+  <li><strong>Kitchens with clean records that slip.</strong> The model captures 47% of the possible gain; most of the
+  rest is surprises. On the backtest, only 4% of the hazards it missed had a serious violation at the previous
+  inspection (vs 50% of those it found). Past inspections give no reason to visit these places first.</li>
+  <li><strong>New licenses start with no history.</strong> An ownership change creates a new license number, and the
+  data cannot link it to its predecessor, so a risky kitchen can reappear looking unknown.</li>
+  <li><strong>Probabilities drift.</strong> The model fitted on 2020–2024 was calibrated for 2025 but under-predicted
+  2026 by about 4 points as violations became more common. The ranking was unaffected; the list refits the model on
+  every run.</li>
+  <li><strong>The margin over the rule is thin.</strong> The +3 bar was met only at the threshold, and the notes add
+  nothing measurable.</li>
+  <li><strong>Some areas see fewer early visits.</strong> Charlestown, the lowest-risk area (12% hit rate), finds
+  fewer of its hazards early than today (−23 points, interval −40 to +6, so within noise).</li>
+</ul>
+
+<h2 id="errors">How the code handles errors and unexpected input</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Stage</th><th>Bad input</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Download</td><td>Portal down or answering with a status page; row count differs from the portal's own count</td><td>Clear error suggesting a retry; truncation warning. Counts and SHA-256 recorded and checked in notebook 01</td></tr>
+    <tr><td>Prepare</td><td>Raw files missing; a result code with no known meaning; names in the raw data</td><td>Error naming the files or the unmapped codes (a new code can't silently become a pass); names dropped or hashed on read</td></tr>
+    <tr><td>Notebooks</td><td>Any risk check fails (leakage, row counts, reproduction of logged results)</td><td>An assertion stops the notebook</td></tr>
+    <tr><td>Monthly list</td><td>Malformed month; due list missing, empty or without a <code>licenseno</code> column; tables not built</td><td>Specific error and exit code 2, no traceback</td></tr>
+    <tr><td>Monthly list</td><td>Unknown license numbers; a month well past the latest data</td><td>Warning listing them (still ranked) or saying the snapshot is stale, with the refresh command</td></tr>
+    <tr><td>Monthly list</td><td>A displayed note that still looks like a name, email or phone number</td><td>Masked; an assertion stops the run if anything slips through</td></tr>
+  </tbody>
+</table></div>
+<p>These paths are covered by the automated tests (48 in total). Details: <a href="https://github.com/linyutian/boston-restaurant-inspections/blob/main/TECHNICAL.md#error-handling">TECHNICAL.md, error handling</a>.</p>
+
+<h2 id="fairness">Fairness check</h2>
+<p>A ranking moves early visits towards places with more hazards, so the check asks whether any group ends up worse
+off than under today's order. Establishments were grouped by neighbourhood and by their ZIP code's median household
+income.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Income third (ZIP median)</th><th class="n">Hit rate</th><th class="n">Early visits: today → model</th><th class="n">Hazards found early: today → model</th></tr></thead>
+  <tbody>
+    <tr><td>Lower ($43k–$86k)</td><td class="n">24%</td><td class="n">49% → 60%</td><td class="n">49% → 83%</td></tr>
+    <tr><td>Middle ($87k–$126k)</td><td class="n">23%</td><td class="n">51% → 51%</td><td class="n">52% → 75%</td></tr>
+    <tr><td>Higher ($132k–$213k)</td><td class="n">20%</td><td class="n">50% → 38%</td><td class="n">56% → 63%</td></tr>
+  </tbody>
+</table></div>
+<p>No group is clearly worse off: 14 of 16 neighbourhood groups gain with an interval excluding zero, South Boston is
+unchanged and Charlestown's drop is within noise. Early visits find hazards at the same rate (32–34%) in every income
+third, so lower-income areas get more early visits because they have more hazards, not because they are
+over-targeted. The check does not cover race or ethnicity, or who is due in the first place.</p>
+
+<h2 id="limitations">Limitations</h2>
+<ul>
+  <li><strong>Part of the signal is the inspector, not the kitchen.</strong> How strict nearby inspections have been
+  probably reflects which inspector covers an area; inspector identity is not public. Dropping those inputs costs
+  little (−0.4 per 100, within noise) and barely changes where early visits go.</li>
+  <li><strong>The replay assumes conditions hold within the month.</strong> Outcomes exist only for visits that
+  happened, so the evaluation re-orders them. A two-week version shows the gains don't depend on month-long
+  stability; only a live pilot removes the assumption.</li>
+  <li><strong>No link from violations to illness.</strong> Impact is measured in hazards found and hazard-days.</li>
+  <li><strong>Some complaint visits remain.</strong> Complaints made directly to the health department are not in the
+  data, so a few complaint-driven visits stay in the evaluation.</li>
+  <li><strong>The fairness check is partial</strong> (above), and the evaluation says nothing about inspecting
+  different establishments, only about re-ordering the same ones.</li>
+</ul>
+
+<h2 id="reproduce">How to reproduce</h2>
+<p>Code, tests, the experiment log, the figures and the small de-identified data tables are in the public repository:
+<a href="https://github.com/linyutian/boston-restaurant-inspections">github.com/linyutian/boston-restaurant-inspections</a>.</p>
+<pre><code>git clone https://github.com/linyutian/boston-restaurant-inspections.git
+cd boston-restaurant-inspections
+uv venv --python 3.14 &amp;&amp; source .venv/bin/activate     # Python 3.12+; macOS: brew install libomp
+uv pip install -r requirements-lock.txt &amp;&amp; uv pip install -e . --no-deps
+python -m inspections.download --only inspections &amp;&amp; python -m inspections.prepare
+pytest
+python -m inspections.rank --month 2026-10                 # replay a past month's list</code></pre>
+<p>The <a href="https://github.com/linyutian/boston-restaurant-inspections#reproduce">README</a> maps every number
+and figure on this page to the notebook that produces it. The published results use the 2026-11-10 data snapshot;
+the portal serves only its latest version, so a fresh download can shift the numbers slightly. Methodology, full
+results and assumptions: <a href="https://github.com/linyutian/boston-restaurant-inspections/blob/main/TECHNICAL.md">TECHNICAL.md</a>.</p>
+
+<footer>
+  <p>Independent analysis of public data; not affiliated with or endorsed by the City of Boston. Model scores describe
+  statistical risk from past records, not a finding about any establishment.</p>
+  <p>Code and documentation: <a href="https://github.com/linyutian/boston-restaurant-inspections/blob/main/LICENSE">MIT License</a>.
+  Data: <a href="https://data.boston.gov/">Analyze Boston</a> (City of Boston open data), NOAA and the US Census Bureau, subject to their terms.</p>
+</footer>
+</main>
+</body>
+</html>

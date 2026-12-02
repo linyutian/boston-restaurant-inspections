@@ -6,6 +6,9 @@ are visited first.
 
 > Independent analysis of public data. Not affiliated with or endorsed by the City of Boston.
 
+**Project page:** [linyutian.github.io/boston-restaurant-inspections](https://linyutian.github.io/boston-restaurant-inspections/),
+the problem, data, model choice, evaluation and limitations on one page.
+
 ## The task
 - **Decision-maker:** Boston's Inspectional Services Department (ISD), which runs the health
   inspectors and sets the inspection order.
@@ -97,6 +100,7 @@ python -m inspections.rank --month 2026-12 --due due.csv     # plan a month
 |---|---|
 | `notebooks/` | 01 data and labels · 02 metric and baselines · 03/03b tabular models and tuning · 04 inspector notes · 05 one-time test and fairness · 06 business impact |
 | `src/inspections/` | the package: `download`, `prepare`, `features`, `models`, `text`, `metrics`, `rank` |
+| `docs/` | the project page (GitHub Pages); its figures are copies of `results/figures/readme_*_test_*` and `readme_impact_tiers_*` |
 | [TECHNICAL.md](TECHNICAL.md) | methodology, full results, assumptions, limitations, recommendations, how to reuse or port the code |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | setup for development and the rules for changing the analysis |
 
